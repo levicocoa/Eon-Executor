@@ -1,0 +1,16 @@
+[build]
+builder = "dockerfile"
+# If you want Nixpacks instead, builder = "nixpacks"
+# buildCommand = "pip install -r requirements.txt" # NO NEED TO CHANGE, default works
+
+[deploy]
+startCommand = "uvicorn app.main:app --host 0.0.0.0 --port $PORT"
+healthcheckPath = "/health"
+healthcheckTimeout = 15
+restartPolicyType = "on_failure"
+restartPolicyMaxRetries = 3
+
+# No env vars needed, no API keys! Own LLM from scratch
+# Optional: LUNA_VARIANT=tiny/small/chat/medium, LUNA_TOKENIZER=bpe/char
+# Tiny ~5M params 5-10 min CPU, Chat ~20M best conversational 40-70 min
+# To train in background and leave Railway running: POST /train?variant=tiny (background thread, web responsive)

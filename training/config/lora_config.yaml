@@ -1,0 +1,104 @@
+# Luna Light 1 — LoRA SFT Config
+# Designed using NVIDIA nemotron-customize + nemo-automodel-recipe-development skill patterns
+# Follows NeMo AutoModel builder pattern: model, dataset, optimizer, schedulers, distributed, checkpoint
+
+# This YAML works with both our custom training/train.py and can be adapted to NeMo AutoModel automodel finetune llm
+
+step_scheduler:
+  max_steps: 500          # small for Railway $5 trial; increase to 2000 for full quality
+  num_epochs: 2
+  grad_accumulation_steps: 4
+  val_check_interval: 50
+  checkpoint_interval: 100
+  log_interval: 10
+
+dist_env:
+  master_addr: localhost
+  master_port: 29500
+
+rng:
+  seed: 42
+
+model:
+  _target_: transformers.AutoModelForCausalLM.from_pretrained
+  name_or_path: Qwen/Qwen2-0.5B-Instruct   # base — tiny, Railway-friendly
+  trust_remote_code: true
+  torch_dtype: bfloat16
+  attn_implementation: flash_attention_2   # fallback to eager if not available
+
+tokenizer:
+  _target_: transformers.AutoTokenizer.from_pretrained
+  name_or_path: Qwen/Qwen2-0.5B-Instruct
+  trust_remote_code: true
+  padding_side: right
+
+peft:
+  _target_: peft.LoraConfig
+  r: 16
+  lora_alpha: 32
+  lora_dropout: 0.05
+  bias: none
+  target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+  task_type: CAUSAL_LM
+
+# LoRA specific inspiration from nemotron-customize CATALOG.md -> peft/automodel
+# For small model on 2 GPUs, peft/automodel is ideal. On 1 CPU, still fine with grad accum.
+
+loss_fn:
+  _target_: torch.nn.CrossEntropyLoss
+
+dataset:
+  _target_: datasets.load_dataset
+  path: json
+  data_files:
+    train: training/dataset/train.jsonl
+    validation: training/dataset/val.jsonl
+  split: train
+  streaming: false
+  # Our dataset already has messages [{role, content}] — we tokenize with chat template
+
+validation_dataset:
+  _target_: datasets.load_dataset
+  path: json
+  data_files: training/dataset/val.jsonl
+  split: train
+
+dataloader:
+  batch_size: 1              # for 0.5B model on low memory
+  num_workers: 0
+  pin_memory: false
+
+optimizer:
+  _target_: torch.optim.AdamW
+  lr: 2.0e-4                 # higher for LoRA
+  weight_decay: 0.01
+  betas: [0.9, 0.999]
+
+lr_scheduler:
+  _target_: transformers.get_cosine_schedule_with_warmup
+  num_warmup_steps: 20
+  num_training_steps: 500
+
+compile:
+  enabled: false
+
+clip_grad_norm:
+  max_norm: 1.0
+
+distributed:
+  strategy: ddp              # fsdp2 for multi-GPU, ddp for simple; strategy selection per HARDWARE.md skill
+  dp_size: auto
+  tp_size: 1
+
+checkpoint:
+  save_dir: training/output/lora_adapter
+  format: hf                 # consolidated safetensors for HF compatibility — per recipe-development skill
+
+logging:
+  use_wandb: false
+  log_model: false
+
+# Notes for Railway training:
+# - On Railway CPU, use batch_size 1 + grad_accum 4 => effective batch 4
+# - To train on GPU locally or Vast/RunPod: increase batch_size to 2-4, enable flash_attention
+# - After training, adapter stored at training/output/lora_adapter — set LORA_ADAPTER_PATH env var to this path for inference to auto-load

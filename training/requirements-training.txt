@@ -1,0 +1,14 @@
+# Luna Light 1 — Training requirements
+# Install only when training, not needed for Railway serving
+
+transformers>=4.40.0
+datasets>=2.19.0
+peft>=0.11.0
+accelerate>=0.30.0
+torch>=2.3.0
+trl>=0.8.0
+pyyaml>=6.0
+bitsandbytes>=0.43.0
+sentencepiece
+protobuf
+huggingface-hub>=0.23.0

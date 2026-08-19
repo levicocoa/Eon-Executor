@@ -1,0 +1,36 @@
+# Luna Light 1 — FROM SCRATCH v2 Smart, No API Keys Needed
+# Railway $5 trial friendly, CPU only
+
+# Web framework
+fastapi>=0.110.0
+uvicorn[standard]>=0.29.0
+pydantic>=2.6.0
+python-dotenv>=1.0.0
+jinja2>=3.1.0
+
+# Core ML — CPU torch for Railway
+torch>=2.3.0 --index-url https://download.pytorch.org/whl/cpu
+numpy>=1.26.0
+tqdm>=4.66.0
+pyyaml>=6.0
+regex>=2024.0.0
+
+# Web crawler stack — Crawl4AI + Trafilatura (HOW LLMs ARE TRAINED)
+# Crawl4AI is LLM-friendly crawler, returns markdown, handles JS via Playwright
+trafilatura>=1.6.0
+beautifulsoup4>=4.12.0
+requests>=2.31.0
+lxml>=5.0.0
+crawl4ai>=0.9.0
+playwright>=1.44.0
+
+# Optional but we keep light — no embedding model needed for CAG (better than RAG)
+# CAG (Cache Augmented Generation) uses KV-cache, no vector DB, no retrieval, faster than RAG
+# Paper: Don't Do RAG
+
+# No openai, groq, nvidia needed — OWN LLM, no variables needed!
+# If you WANT optional API fallback, you can install openai but NOT REQUIRED
+# openai>=1.30.0
+
+# For background training on Railway
+# No extra deps — uses torch + threading built-in

@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Luna Light 1 — Smart Helpful Chatbot From Scratch 🌙</title>
+<style>
+:root{
+ --bg:#0a0a18;
+ --card:#13132a;
+ --accent:#b8a9ff;
+ --accent2:#8be9ff;
+ --text:#e9e9ff;
+ --muted:#9a9ab8;
+ --border:#24244a;
+ --success:#6cf6a2;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:radial-gradient(ellipse at top, #1a1a3e 0%, var(--bg) 60%); color:var(--text); font-family: Inter, system-ui, -apple-system, sans-serif; min-height:100vh; display:flex; flex-direction:column}
+header{padding:20px 24px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; backdrop-filter:blur(12px); position:sticky; top:0; background:rgba(10,10,24,0.85); z-index:10}
+.logo{display:flex; gap:12px; align-items:center}
+.logo-icon{width:36px;height:36px; background:linear-gradient(135deg,var(--accent),var(--accent2)); border-radius:10px; display:grid; place-items:center; font-size:20px}
+.logo h1{font-size:18px; letter-spacing:-0.02em}
+.logo small{display:block; color:var(--muted); font-weight:400; font-size:12px}
+.header-actions{display:flex; gap:8px; flex-wrap:wrap}
+.btn{padding:8px 14px; border-radius:10px; border:1px solid var(--border); background:var(--card); color:var(--text); cursor:pointer; font-size:13px; transition:.15s}
+.btn:hover{border-color:var(--accent); transform:translateY(-1px)}
+.btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#0a0a18; border-color:transparent; font-weight:600}
+.btn.success{background:rgba(108,246,162,0.15); border-color:rgba(108,246,162,0.3); color:var(--success)}
+main{flex:1; display:flex; flex-direction:column; max-width:900px; width:100%; margin:0 auto; padding:0 16px}
+.status-bar{margin:12px 0; padding:10px 14px; background:rgba(184,169,255,0.08); border:1px solid var(--border); border-radius:12px; font-size:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px}
+#chat{flex:1; padding:18px 0 12px; display:flex; flex-direction:column; gap:18px; overflow-y:auto; min-height:60vh}
+.msg{display:flex; gap:12px; animation:fadeIn .25s ease}
+@keyframes fadeIn{from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:translateY(0)}}
+.avatar{width:32px;height:32px; border-radius:10px; display:grid; place-items:center; font-size:14px; flex-shrink:0; margin-top:2px}
+.avatar.user{background:#2a2a4a}
+.avatar.luna{background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#0a0a18; font-weight:700}
+.bubble{max-width:78%; background:var(--card); border:1px solid var(--border); padding:12px 14px; border-radius:16px; line-height:1.55; font-size:14.5px; white-space:pre-wrap; word-wrap:break-word}
+.bubble.user{background:#1e1e3a; border-color:#2c2c5a}
+.bubble.luna{background:linear-gradient(180deg,#191932,#13132a); border-color:#2a2a5a; box-shadow:0 8px 24px rgba(0,0,0,0.25)}
+.bubble pre{background:#0e0e22; padding:10px; border-radius:8px; overflow:auto; margin:8px 0; border:1px solid var(--border); font-size:13px}
+.bubble code{background:#0e0e22; padding:2px 5px; border-radius:6px; font-size:13px}
+.time{font-size:11px; color:var(--muted); margin-top:6px}
+.typing{display:flex; gap:4px; padding:6px 0}
+.typing span{width:6px;height:6px; background:var(--accent); border-radius:50%; animation:bounce 1.2s infinite}
+.typing span:nth-child(2){animation-delay:.15s}
+.typing span:nth-child(3){animation-delay:.3s}
+@keyframes bounce{0%,80%,100%{transform:translateY(0); opacity:.4} 40%{transform:translateY(-6px); opacity:1}}
+.composer{position:sticky; bottom:0; background:linear-gradient(0deg,var(--bg) 50%, transparent); padding:14px 0 20px; display:flex; flex-direction:column; gap:10px}
+.input-row{display:flex; gap:10px; align-items:end; background:var(--card); border:1px solid var(--border); border-radius:16px; padding:8px; box-shadow:0 12px 32px rgba(0,0,0,0.35); transition:.15s}
+.input-row:focus-within{border-color:var(--accent); box-shadow:0 0 0 3px rgba(184,169,255,0.15)}
+textarea{flex:1; background:transparent; border:0; color:var(--text); resize:none; outline:none; max-height:140px; min-height:24px; font-size:15px; line-height:1.5; padding:8px}
+#send{width:42px;height:42px; border-radius:12px; border:0; background:linear-gradient(135deg,var(--accent),var(--accent2)); cursor:pointer; display:grid; place-items:center; font-size:18px; transition:.15s}
+#send:hover{transform:scale(1.05)}
+#send:disabled{opacity:.5; cursor:not-allowed; transform:none}
+.chips{display:flex; gap:8px; flex-wrap:wrap}
+.chip{font-size:12px; padding:6px 10px; background:var(--card); border:1px solid var(--border); border-radius:999px; cursor:pointer; color:var(--muted)}
+.chip:hover{color:var(--text); border-color:var(--accent)}
+footer{text-align:center; color:var(--muted); font-size:11px; padding:12px}
+a{color:var(--accent2); text-decoration:none}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">
+  <div class="logo-icon">🚀</div>
+  <div>
+   <h1>Luna Light 1 — Smart</h1>
+   <small>From scratch • Crawl4AI + CAG > RAG • No API keys needed • Holds conversation</small>
+  </div>
+ </div>
+ <div class="header-actions">
+  <button class="btn" onclick="showModel()">Model Card</button>
+  <button class="btn success" onclick="startBackgroundTrain()">Train in BG</button>
+  <button class="btn" onclick="showInfo()">Info</button>
+  <button class="btn primary" onclick="clearChat()">New chat</button>
+ </div>
+</header>
+
+<main>
+ <div class="status-bar" id="statusBar">
+  <span id="statusText">Loading Luna Light 1 smart from scratch... No API keys needed, own LLM.</span>
+  <span id="backendInfo">Connecting...</span>
+ </div>
+
+ <div id="chat"></div>
+
+ <div class="composer">
+  <div class="chips" id="chips">
+   <div class="chip" onclick="quick('Who are you?')">Who are you?</div>
+   <div class="chip" onclick="quick('Explain what Crawl4AI does')">Crawl4AI?</div>
+   <div class="chip" onclick="quick('What is better than RAG? Explain CAG')">RAG vs CAG?</div>
+   <div class="chip" onclick="quick('Write a FastAPI endpoint for chat')">Code FastAPI</div>
+   <div class="chip" onclick="quick('Can I leave Railway training in background?')">BG Training?</div>
+   <div class="chip" onclick="quick('Help me learn Python step by step')">Learn Python</div>
+  </div>
+  <div class="input-row">
+   <textarea id="input" placeholder="Ask Luna anything — she holds conversation now, not dumb GPT-2 phrasing. Try: 'Explain transformers' or 'Help me debug'" rows="1" onkeydown="handleKey(event)"></textarea>
+   <button id="send" onclick="send()">➤</button>
+  </div>
+ </div>
+ <footer>
+  Luna Light 1 v2.0 Smart — From scratch RoPE+RMSNorm+GQA+SwiGLU • Crawl4AI + trafilatura • CAG better than RAG • KV-cache conversation • No API keys • 
+  <a href="/docs">API Docs</a> • <a href="/health">Health</a> • <a href="/model-card">Model Card</a> • <a href="/train/status">Train Status</a>
+ </footer>
+</main>
+
+<script>
+const chatEl = document.getElementById('chat');
+const inputEl = document.getElementById('input');
+const sendBtn = document.getElementById('send');
+const statusText = document.getElementById('statusText');
+const backendInfo = document.getElementById('backendInfo');
+
+let messages = JSON.parse(localStorage.getItem('luna_msgs_v2') || 'null') || [
+ {role:'assistant', content:"Hey! I'm Luna Light 1 — helpful chatbot from scratch, no API keys needed. I hold conversation now (not dumb GPT-2 phrasing), I know about Crawl4AI, trafilatura, RAG vs CAG, coding, math, and more. I only mention Luna identity when you ask who I am. What can I help with?"}
+];
+
+function save(){ localStorage.setItem('luna_msgs_v2', JSON.stringify(messages.slice(-60))); }
+
+function mdToHtml(text){
+ return text
+  .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+  .replace(/```(\w*)\n?([\s\S]*?)```/g, (_, lang, code)=>`<pre><code>${code.trim()}</code></pre>`)
+  .replace(/`([^`]+)`/g, '<code>$1</code>')
+  .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+  .replace(/\n/g,'<br>');
+}
+
+function render(){
+ chatEl.innerHTML='';
+ messages.forEach(m=>{
+  const row = document.createElement('div'); row.className='msg';
+  const isUser = m.role==='user';
+  row.innerHTML = `
+   <div class="avatar ${isUser?'user':'luna'}">${isUser?'🧑':'🚀'}</div>
+   <div>
+    <div class="bubble ${isUser?'user':'luna'}">${mdToHtml(m.content)}</div>
+    <div class="time">${isUser?'You':'Luna Light 1 Smart'} • ${new Date().toLocaleTimeString()}</div>
+   </div>
+  `;
+  chatEl.appendChild(row);
+ });
+ chatEl.scrollTop = chatEl.scrollHeight;
+}
+
+function addTyping(){
+ const row = document.createElement('div'); row.className='msg'; row.id='typing';
+ row.innerHTML = `<div class="avatar luna">🚀</div><div class="bubble luna"><div class="typing"><span></span><span></span><span></span></div></div>`;
+ chatEl.appendChild(row);
+ chatEl.scrollTop = chatEl.scrollHeight;
+}
+function removeTyping(){ const t=document.getElementById('typing'); if(t) t.remove(); }
+
+async function fetchHealth(){
+ try{
+  const res = await fetch('/health');
+  const data = await res.json();
+  backendInfo.textContent = `${data.backend} • ${data.params?.total_tied_M || '?'}M params • ${data.device}`;
+  statusText.textContent = `Luna Light 1 ${data.variant} — ${data.backend} — CAG enabled: ${data.cag} — Crawler: Crawl4AI + trafilatura — No API keys needed ✅ — Device: ${data.device}`;
+  if(data.training_status?.is_training){
+   statusText.textContent += ` | 🔥 Training in background: ${data.training_status.current_iter}/${data.training_status.max_iters} loss ${data.training_status.loss?.toFixed(3) || '?'} — you can leave Railway in background!`;
+   backendInfo.textContent += ` | TRAINING BG`;
+  }
+ }catch(e){
+  backendInfo.textContent = "Offline?";
+ }
+}
+
+async function send(){
+ const text = inputEl.value.trim();
+ if(!text) return;
+ inputEl.value='';
+ autoResize();
+ messages.push({role:'user', content:text});
+ render(); save();
+ sendBtn.disabled=true;
+ addTyping();
+
+ try{
+  const res = await fetch('/chat', {
+   method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body: JSON.stringify({messages: messages.filter(m=>m.role!=='system'), stream:false})
+  });
+  if(!res.ok){
+   const err = await res.json().catch(()=>({detail:res.statusText}));
+   throw new Error(err.detail || res.statusText);
+  }
+  const data = await res.json();
+  const content = data.choices?.[0]?.message?.content || JSON.stringify(data);
+  removeTyping();
+  messages.push({role:'assistant', content});
+  render(); save();
+ }catch(e){
+  removeTyping();
+  messages.push({role:'assistant', content:`Oops — flicker: ${e.message}. My from-scratch model works standalone with no API keys, but if not trained yet it uses smart fallback. Try again, or start background training via Train in BG button!`});
+  render(); save();
+ }finally{
+  sendBtn.disabled=false;
+  inputEl.focus();
+  fetchHealth();
+ }
+}
+
+function quick(t){ inputEl.value=t; send(); }
+function clearChat(){
+ messages=[{role:'assistant', content:"Fresh start! I'm Luna Light 1 Smart — from scratch, Crawl4AI + trafilatura data, CAG > RAG, holds conversation, no API keys. What shall we build?"}];
+ save(); render();
+}
+function showInfo(){
+ alert(`Luna Light 1 Smart v2.0\nFrom scratch — no baselines, no API keys\n\nArchitecture: RoPE + RMSNorm + GQA (8 heads, 2 kv) + SwiGLU + weight tying + KV-cache\nParams: Tiny 6M, Small 15M, Chat 18M, Medium 43M\nTokenizer: BPE from scratch 8000/16000\nContext: 512/1024 block, CAG cache 700 tokens (better than RAG)\nData: Crawl4AI (github.com/unclecode/crawl4AI) + trafilatura (FineWeb SOTA) + 2000+ smart instruct examples\nTraining: Pretrain next-token + SFT 800-1000 iters, can run in background on Railway, leave Railway running!\n\nBuild command: NO NEED TO CHANGE (Dockerfile or pip install -r requirements.txt)\nStart command: uvicorn app.main:app --host 0.0.0.0 --port $PORT\nNo GROQ_API_KEY needed anymore — own LLM!\n\nCheck /model-card for full details, /train/status for background training.`);
+}
+function showModel(){
+ window.open('/model-card','_blank');
+}
+async function startBackgroundTrain(){
+ if(!confirm("Start background training on Railway? This will train tiny variant (6M params, <10 min) in background, web stays responsive. You can leave Railway in background and it keeps training! Continue?")) return;
+ try{
+  statusText.textContent = "Starting background training...";
+  const res = await fetch('/train?variant=tiny&crawl_limit=15&tokenizer_type=char', {method:'POST'});
+  const data = await res.json();
+  alert(data.message || JSON.stringify(data));
+  fetchHealth();
+  setInterval(fetchHealth, 5000);
+ }catch(e){
+  alert("Failed to start training: "+e.message);
+ }
+}
+function handleKey(e){
+ if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); send(); }
+}
+function autoResize(){
+ inputEl.style.height='auto';
+ inputEl.style.height=Math.min(inputEl.scrollHeight,140)+'px';
+}
+inputEl.addEventListener('input', autoResize);
+render(); autoResize(); fetchHealth();
+setInterval(fetchHealth, 15000);
+
+console.log('%c🚀 Luna Light 1 Smart — from scratch, no API keys, CAG > RAG, holds conversation', 'color:#b8a9ff; font-size:16px; font-weight:700');
+</script>
+</body>
+</html>

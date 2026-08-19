@@ -1,0 +1,47 @@
+# Luna Light 1 — Full SFT Config (alternative to LoRA)
+# Use when you have more compute, not Railway free tier but for quality.
+# Still NeMo AutoModel compatible.
+
+step_scheduler:
+  max_steps: 1000
+  num_epochs: 1
+  grad_accumulation_steps: 8
+  val_check_interval: 100
+  checkpoint_interval: 200
+  log_interval: 10
+
+model:
+  _target_: nemo_automodel.models.llm.NemotronHForCausalLM
+  name_or_path: Qwen/Qwen2-0.5B-Instruct
+
+dataset:
+  _target_: nemo_automodel.datasets.chat.ChatDataset
+  path: training/dataset/train.jsonl
+  tokenizer_name_or_path: Qwen/Qwen2-0.5B-Instruct
+  max_seq_length: 2048
+
+validation_dataset:
+  _target_: nemo_automodel.datasets.chat.ChatDataset
+  path: training/dataset/val.jsonl
+  split: validation
+
+dataloader:
+  batch_size: 2
+  num_workers: 2
+
+optimizer:
+  _target_: torch.optim.AdamW
+  lr: 2.0e-5
+
+lr_scheduler:
+  _target_: nemo_automodel.schedulers.CosineAnnealingWarmup
+  warmup_steps: 100
+  min_lr: 2.0e-6
+
+distributed:
+  strategy: fsdp2
+  tp_size: 1
+  cp_size: 1
+
+checkpoint:
+  save_dir: training/output/full_sft
